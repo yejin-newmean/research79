@@ -60,6 +60,10 @@ interface AppStore {
   pivotColVar: string | null; // 열 변수 (교차표용)
   pivotDisplayMode: 'count' | 'percentage' | 'both'; // 표시 모드
 
+  // 세그먼트 분석 설정 (인터랙티브 대시보드)
+  segmentVariable: string | null; // 세그먼트 기준 변수
+  segmentVisibleCategories: string[]; // 표시할 범주들
+
   // UI 상태
   showUpgradeModal: boolean;
   showHelpModal: boolean;
@@ -101,6 +105,12 @@ interface AppStore {
   setPivotDisplayMode: (mode: 'count' | 'percentage' | 'both') => void;
   resetPivotSettings: () => void;
 
+  // 세그먼트 분석 액션
+  setSegmentVariable: (varName: string | null) => void;
+  setSegmentVisibleCategories: (categories: string[]) => void;
+  toggleSegmentCategory: (category: string) => void;
+  resetSegmentSettings: () => void;
+
   // 데이터 클리닝 액션
   convertValuesToMissing: (variableName: string, values: (string | number)[]) => void;
   filterRowsByCondition: (variableName: string, values: (string | number)[], exclude: boolean) => number;
@@ -133,6 +143,10 @@ export const useStore = create<AppStore>((set, get) => ({
   pivotRowVar: null,
   pivotColVar: null,
   pivotDisplayMode: 'both',
+
+  // 세그먼트 분석 초기 상태
+  segmentVariable: null,
+  segmentVisibleCategories: [],
 
   // 액션
   setDataset: (dataset) => {

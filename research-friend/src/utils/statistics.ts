@@ -177,6 +177,32 @@ export function calculateFrequency(variable: Variable): CategoryFrequency {
   };
 }
 
+// 괄호 안의 쉼표는 무시하고 복수선택 응답을 분리하는 함수
+function splitCheckboxChoices(value: string): string[] {
+  // 괄호 안의 내용을 임시로 치환
+  const placeholders: Record<string, string> = {};
+  let counter = 0;
+
+  const temp = value.replace(/\([^)]*\)/g, (match) => {
+    const key = `__PAREN_${counter}__`;
+    placeholders[key] = match;
+    counter++;
+    return key;
+  });
+
+  // 쉼표, 세미콜론 등으로 분리 (괄호 밖의 구분자만)
+  const parts = temp.split(/\s*[,;،、·]\s*/).map((p) => p.trim()).filter((p) => p !== '');
+
+  // 원래 괄호 내용 복원
+  return parts.map((part) => {
+    let result = part;
+    for (const [key, original] of Object.entries(placeholders)) {
+      result = result.replace(key, original);
+    }
+    return result;
+  });
+}
+
 // 복수선택(체크박스) 변수 빈도 계산
 export function calculateCheckboxFrequency(variable: Variable): CheckboxFrequency {
   const choiceCounts = new Map<string, number>();
@@ -186,11 +212,9 @@ export function calculateCheckboxFrequency(variable: Variable): CheckboxFrequenc
     if (v !== null && v !== undefined && v !== '') {
       totalRespondents++;
 
-      // 다양한 구분자로 분리 (쉼표, 세미콜론, 파이프, 슬래시, 중점 등)
       const valueStr = String(v);
-      // 정규식으로 구분자 앞뒤 공백 포함 처리
-      // 지원 구분자: , ; | / ، (아랍어 쉼표) 、(한자 쉼표) · (중점)
-      const choices = valueStr.split(/\s*[,;|/،、·]\s*/).map((c) => c.trim()).filter((c) => c !== '');
+      // 괄호 안의 쉼표는 무시하고 분리
+      const choices = splitCheckboxChoices(valueStr);
 
       // 각 선택지 카운트 (중복 선택 방지 - 같은 응답에서 같은 선택지 여러 번 세지 않음)
       const uniqueChoices = new Set(choices);

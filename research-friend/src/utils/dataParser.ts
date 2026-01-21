@@ -582,6 +582,31 @@ function isSemanticDifferential(
   return false;
 }
 
+// 괄호 안의 쉼표는 무시하고 복수선택 응답을 분리하는 함수
+function splitCheckboxChoicesForDetection(value: string): string[] {
+  const placeholders: Record<string, string> = {};
+  let counter = 0;
+
+  const temp = value.replace(/\([^)]*\)/g, (match) => {
+    const key = `__PAREN_${counter}__`;
+    placeholders[key] = match;
+    counter++;
+    return key;
+  });
+
+  // 쉼표, 세미콜론 등으로 분리 (괄호 밖의 구분자만)
+  const parts = temp.split(/\s*[,;،、·]\s*/).map((p) => p.trim()).filter((p) => p !== '');
+
+  // 원래 괄호 내용 복원
+  return parts.map((part) => {
+    let result = part;
+    for (const [key, original] of Object.entries(placeholders)) {
+      result = result.replace(key, original);
+    }
+    return result;
+  });
+}
+
 // 복수 선택(체크박스) 응답 감지
 function isCheckboxResponse(values: (string | number | null)[]): boolean {
   const nonNullValues = values.filter((v) => v !== null && v !== '');
@@ -604,9 +629,8 @@ function isCheckboxResponse(values: (string | number | null)[]): boolean {
 
   // 복수선택 응답인지 판별하는 함수
   const isLikelyCheckboxValue = (value: string): boolean => {
-    // 다양한 구분자로 분리 (쉼표, 세미콜론, 파이프, 슬래시, 한국어/중국어 쉼표 등)
-    // 구분자 앞뒤 공백도 함께 처리
-    const parts = value.split(/\s*[,;،|/、·]\s*/).map(p => p.trim().toLowerCase()).filter(p => p.length > 0);
+    // 괄호 안의 쉼표는 무시하고 분리
+    const parts = splitCheckboxChoicesForDetection(value).map(p => p.toLowerCase());
 
     // 2개 미만이면 복수선택 아님
     if (parts.length < 2) return false;
