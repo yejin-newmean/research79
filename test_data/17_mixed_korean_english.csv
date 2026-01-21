@@ -1,0 +1,6 @@
+ID,Gender(성별),Age(나이),Satisfaction(만족도),Recommendation(추천의향)
+1,남자,25,5,4
+2,Female,23,4,5
+3,남자,22,3,3
+4,여자,24,5,4
+5,Male,26,2,2

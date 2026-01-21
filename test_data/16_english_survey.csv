@@ -1,0 +1,7 @@
+Timestamp,Gender,Age,How satisfied are you with the service?,Would you recommend this to others?,Rate your overall experience
+2024-01-01 10:00,Male,25,Very Satisfied,Definitely,Excellent
+2024-01-01 10:05,Female,23,Satisfied,Probably,Good
+2024-01-01 10:10,Male,22,Neutral,Maybe,Average
+2024-01-01 10:15,Female,24,Dissatisfied,Probably Not,Poor
+2024-01-01 10:20,Male,26,Very Dissatisfied,Definitely Not,Very Poor
+2024-01-01 10:25,Female,21,Satisfied,Definitely,Good

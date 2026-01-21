@@ -1,0 +1,20 @@
+# macOS 시스템 파일
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# 임시 파일
+*.tmp
+*.temp
+~$*
+
+# Python
+__pycache__/
+*.py[cod]
+.env
+.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
