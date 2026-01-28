@@ -33,6 +33,13 @@ const DEFAULT_LIKERT_LABELS: { [scaleSize: number]: LikertScaleLabels } = {
   },
 };
 
+// 사용자 정보 (Google 로그인)
+interface GoogleUser {
+  email: string;
+  name: string;
+  picture: string;
+}
+
 interface AppStore {
   // 데이터
   dataset: Dataset | null;
@@ -40,6 +47,10 @@ interface AppStore {
 
   // 사용자 상태
   userStatus: UserStatus;
+  user: GoogleUser | null;
+
+  // 랜딩 페이지 표시
+  showLanding: boolean;
 
   // 분석 상태
   currentAnalysis: AnalysisType | null;
@@ -71,6 +82,9 @@ interface AppStore {
   // 액션
   setDataset: (dataset: Dataset | null) => void;
   setUserStatus: (status: UserStatus) => void;
+  setShowLanding: (show: boolean) => void;
+  setUser: (user: GoogleUser | null) => void;
+  logout: () => void;
   setCurrentAnalysis: (analysis: AnalysisType | null) => void;
   setSelectedVariables: (variables: string[]) => void;
   toggleVariable: (variable: string) => void;
@@ -114,6 +128,10 @@ interface AppStore {
   // 데이터 클리닝 액션
   convertValuesToMissing: (variableName: string, values: (string | number)[]) => void;
   filterRowsByCondition: (variableName: string, values: (string | number)[], exclude: boolean) => number;
+
+  // 역코딩 액션
+  toggleVariableReverseCoded: (variableName: string) => void;
+  setVariableReverseCoded: (variableName: string, isReverseCoded: boolean) => void;
 }
 
 // zustand를 설치하지 않았으므로 간단한 상태 관리로 대체
@@ -124,6 +142,8 @@ export const useStore = create<AppStore>((set, get) => ({
   dataset: null,
   sampledDataset: null,
   userStatus: 'guest',
+  user: null,
+  showLanding: true,
   currentAnalysis: null,
   selectedVariables: [],
   analysisResult: null,
@@ -223,6 +243,20 @@ export const useStore = create<AppStore>((set, get) => ({
         });
       }
     }
+  },
+
+  setShowLanding: (show) => set({ showLanding: show }),
+
+  setUser: (user) => {
+    if (user) {
+      set({ user, userStatus: 'free' });
+    } else {
+      set({ user: null });
+    }
+  },
+
+  logout: () => {
+    set({ user: null, userStatus: 'guest' });
   },
 
   setCurrentAnalysis: (analysis) => {
@@ -497,6 +531,57 @@ export const useStore = create<AppStore>((set, get) => ({
       pivotDisplayMode: 'both',
     }),
 
+  // 세그먼트 분석 액션
+  setSegmentVariable: (varName) => {
+    if (varName === null) {
+      set({ segmentVariable: null, segmentVisibleCategories: [] });
+      return;
+    }
+
+    // 새 세그먼트 변수 선택 시 해당 변수의 모든 범주를 가져와서 visible로 설정
+    const sampledDataset = get().sampledDataset;
+    if (sampledDataset) {
+      const variable = sampledDataset.variables.find((v) => v.name === varName);
+      if (variable) {
+        const categoriesSet = new Set<string>();
+        variable.values.forEach((v) => {
+          if (v !== null && v !== '' && v !== undefined) {
+            categoriesSet.add(String(v));
+          }
+        });
+        const categories = Array.from(categoriesSet);
+
+        // 리커트 척도(모든 값이 숫자)인 경우 숫자 오름차순 정렬
+        const isLikert = categories.length > 0 && categories.every((c) => {
+          const num = parseFloat(c);
+          return !isNaN(num) && isFinite(num);
+        });
+        if (isLikert) {
+          categories.sort((a, b) => parseFloat(a) - parseFloat(b));
+        }
+
+        set({
+          segmentVariable: varName,
+          segmentVisibleCategories: categories,
+        });
+      }
+    }
+  },
+  setSegmentVisibleCategories: (categories) => set({ segmentVisibleCategories: categories }),
+  toggleSegmentCategory: (category) => {
+    const current = get().segmentVisibleCategories;
+    if (current.includes(category)) {
+      set({ segmentVisibleCategories: current.filter((c) => c !== category) });
+    } else {
+      set({ segmentVisibleCategories: [...current, category] });
+    }
+  },
+  resetSegmentSettings: () =>
+    set({
+      segmentVariable: null,
+      segmentVisibleCategories: [],
+    }),
+
   // 데이터 클리닝: 특정 값을 결측으로 변환
   convertValuesToMissing: (variableName, values) => {
     const dataset = get().dataset;
@@ -625,5 +710,49 @@ export const useStore = create<AppStore>((set, get) => ({
     });
 
     return filteredCount;
+  },
+
+  // 역코딩 토글
+  toggleVariableReverseCoded: (variableName) => {
+    const dataset = get().dataset;
+    const sampledDataset = get().sampledDataset;
+
+    if (!dataset) return;
+
+    const updateVars = (vars: Variable[]) =>
+      vars.map((v) =>
+        v.name === variableName
+          ? { ...v, isReverseCoded: !v.isReverseCoded }
+          : v
+      );
+
+    set({
+      dataset: { ...dataset, variables: updateVars(dataset.variables) },
+      sampledDataset: sampledDataset
+        ? { ...sampledDataset, variables: updateVars(sampledDataset.variables) }
+        : null,
+      analysisResult: null, // 역코딩 변경 시 결과 초기화
+    });
+  },
+
+  // 역코딩 설정
+  setVariableReverseCoded: (variableName, isReverseCoded) => {
+    const dataset = get().dataset;
+    const sampledDataset = get().sampledDataset;
+
+    if (!dataset) return;
+
+    const updateVars = (vars: Variable[]) =>
+      vars.map((v) =>
+        v.name === variableName ? { ...v, isReverseCoded } : v
+      );
+
+    set({
+      dataset: { ...dataset, variables: updateVars(dataset.variables) },
+      sampledDataset: sampledDataset
+        ? { ...sampledDataset, variables: updateVars(sampledDataset.variables) }
+        : null,
+      analysisResult: null,
+    });
   },
 }));

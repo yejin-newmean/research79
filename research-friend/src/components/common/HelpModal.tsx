@@ -74,7 +74,7 @@ export function HelpModal() {
       {/* 모달 */}
       <div className="relative bg-white rounded-2xl shadow-2xl max-w-2xl w-full mx-4 max-h-[80vh] overflow-hidden">
         {/* 헤더 */}
-        <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
+        <div className="sticky top-0 bg-white border-b border-gray-100 px-8 py-5 flex items-center justify-between">
           <h2 className="text-xl font-bold text-gray-900">도움말</h2>
           <button
             onClick={() => setShowHelpModal(false)}
@@ -85,15 +85,15 @@ export function HelpModal() {
         </div>
 
         {/* 본문 */}
-        <div className="px-6 py-6 overflow-y-auto max-h-[calc(80vh-80px)]">
+        <div className="px-8 py-8 overflow-y-auto max-h-[calc(80vh-80px)]">
           {/* 사용 방법 */}
           <section className="mb-8">
-            <h3 className="text-lg font-semibold text-gray-800 mb-4">사용 방법</h3>
+            <h3 className="text-lg font-semibold text-gray-900 mb-5">사용 방법</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {steps.map((step, index) => (
                 <div
                   key={index}
-                  className="p-4 bg-gray-50 rounded-xl"
+                  className="p-5 bg-gray-50 rounded-xl"
                 >
                   <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center text-blue-600 mb-3">
                     {step.icon}
@@ -107,12 +107,12 @@ export function HelpModal() {
 
           {/* 분석 방법 가이드 */}
           <section>
-            <h3 className="text-lg font-semibold text-gray-800 mb-4">어떤 분석을 선택해야 할까요?</h3>
+            <h3 className="text-lg font-semibold text-gray-900 mb-5">어떤 분석을 선택해야 할까요?</h3>
             <div className="space-y-3">
               {analysisGuides.map((guide, index) => (
                 <div
                   key={index}
-                  className="p-4 border border-gray-200 rounded-xl"
+                  className="p-5 border border-gray-200 rounded-xl"
                 >
                   <div className="flex items-center gap-2 mb-2">
                     <div className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center text-gray-600">
@@ -137,7 +137,7 @@ export function HelpModal() {
 
           {/* 변수 타입 설명 */}
           <section className="mt-8">
-            <h3 className="text-lg font-semibold text-gray-800 mb-4">변수 타입이란?</h3>
+            <h3 className="text-lg font-semibold text-gray-900 mb-5">변수 타입이란?</h3>
             <div className="space-y-3">
               <div className="flex items-start gap-3">
                 <span className="px-2 py-1 bg-purple-100 text-purple-700 rounded text-xs font-medium">

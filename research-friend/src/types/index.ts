@@ -6,7 +6,7 @@ export type MeasurementLevel = 'nominal' | 'ordinal' | 'interval' | 'ratio' | 't
 
 // 측정 수준 한글 라벨
 export const MEASUREMENT_LEVEL_LABELS: Record<MeasurementLevel, string> = {
-  nominal: '명목',
+  nominal: '명명',
   ordinal: '서열',
   interval: '등간',
   ratio: '비율',
@@ -112,6 +112,7 @@ export interface Dataset {
 export type AnalysisType =
   | 'dataOverview'
   | 'demographics'
+  | 'crosstab'
   | 'descriptive'
   | 'correlation'
   | 'regression'
@@ -402,7 +403,6 @@ export interface DemographicsResult {
   totalRespondents: number;
   variables: {
     name: string;
-    shortName: string; // 논문 표용 짧은 이름
     categories: {
       value: string;
       count: number;

@@ -18,6 +18,7 @@ import { TTestResult } from './TTestResult';
 import { AnovaResult } from './AnovaResult';
 import { RegressionResult } from './RegressionResult';
 import { DemographicsResult } from './DemographicsResult';
+import { CrosstabResult } from './CrosstabResult';
 import { ChiSquareResult } from './ChiSquareResult';
 import { GroupComparisonOverview } from './GroupComparisonOverview';
 import { MultiGroupComparisonOverview } from './MultiGroupComparisonOverview';
@@ -47,16 +48,17 @@ export function AnalysisPanel() {
   // 분석 실행 가능 여부
   const canRunAnalysis = useMemo(() => {
     if (!currentAnalysis) return false;
-    // dataOverview와 demographics는 변수 선택 없이도 실행 가능
+    // dataOverview, demographics, crosstab는 변수 선택 없이도 실행 가능
     if (currentAnalysis === 'dataOverview') return true;
     if (currentAnalysis === 'demographics') return true;
+    if (currentAnalysis === 'crosstab') return true;
     if (selectedVariables.length === 0) return false;
 
     // 등간/비율 척도인지 확인 (연속형 분석 가능 변수)
     const isIntervalOrRatio = (v: typeof selectedVars[0]) =>
       v.measurementLevel === 'interval' || v.measurementLevel === 'ratio';
 
-    // 집단변수로 사용 가능한지 확인 (명목 척도 + 숫자 변환 없음)
+    // 집단변수로 사용 가능한지 확인 (명명 척도 + 숫자 변환 없음)
     const isGroupVariable = (v: typeof selectedVars[0]) =>
       v.type === 'categorical' && !v.numericValues;
 
@@ -67,7 +69,7 @@ export function AnalysisPanel() {
         // 상관분석: 등간/비율 척도 2개 이상 (문자열 리커트 포함)
         return selectedVars.filter(isIntervalOrRatio).length >= 2;
       case 'ttest': {
-        // t-test: 집단변수(명목) 1개 + 검정변수(등간/비율) 1개
+        // t-test: 집단변수(명명) 1개 + 검정변수(등간/비율) 1개
         const groupVars = selectedVars.filter(isGroupVariable);
         const testVars = selectedVars.filter(isIntervalOrRatio);
         if (groupVars.length !== 1 || testVars.length !== 1) return false;
@@ -78,7 +80,7 @@ export function AnalysisPanel() {
         return uniqueGroups.size === 2;
       }
       case 'anova': {
-        // ANOVA: 집단변수(명목) 1개 + 검정변수(등간/비율) 1개
+        // ANOVA: 집단변수(명명) 1개 + 검정변수(등간/비율) 1개
         const groupVars = selectedVars.filter(isGroupVariable);
         const testVars = selectedVars.filter(isIntervalOrRatio);
         if (groupVars.length !== 1 || testVars.length !== 1) return false;
@@ -120,127 +122,6 @@ export function AnalysisPanel() {
     /얼마나/, /몇/, /기간/,
   ];
 
-  // 변수명에서 핵심 키워드 추출
-  const getShortName = (name: string): string => {
-    // "1. 성별은 무엇입니까" -> "성별"
-    // "How long have you been smoking?" -> "Smoking Duration"
-    // "What type of tobacco do you use?" -> "Tobacco Type"
-
-    // 1. 번호 제거 ("1. ", "Q1. " 등)
-    const cleaned = name.replace(/^[QqAa]?\d+[\.\):\s]+\s*/, '').trim();
-    const lowerCleaned = cleaned.toLowerCase();
-
-    // 2. 한글 키워드 추출 시도
-    const koreanKeywords = [
-      '성별', '연령', '연령대', '나이', '학력', '최종학력', '직업', '직종',
-      '소득', '월소득', '연소득', '거주지', '지역', '결혼', '혼인', '혼인상태',
-      '자녀', '종교', '국적', '경력', '근무기간', '흡연', '음주', '운동',
-    ];
-
-    for (const keyword of koreanKeywords) {
-      if (cleaned.includes(keyword)) {
-        return keyword;
-      }
-    }
-
-    // 3. 한글 패턴: 첫 명사 추출 (조사 앞까지)
-    const koreanMatch = cleaned.match(/(?:귀하의\s*)?([가-힣]+?)(?:은|는|이|가|을|를|의|에|로|으로|와|과|라고|라면|이라면)?(?:\s|$)/);
-    if (koreanMatch && koreanMatch[1] && koreanMatch[1].length >= 2) {
-      return koreanMatch[1];
-    }
-
-    // 4. 영어: 질문 패턴 기반 추출 (순서 중요 - 구체적인 것부터)
-
-    // 4-1. "How long...smoking" 패턴 -> "Smoking Duration"
-    if (/how long.*smoking/i.test(lowerCleaned)) {
-      return 'Smoking Duration';
-    }
-
-    // 4-2. "What type/kind of X" 패턴 -> "X Type"
-    const whatTypeMatch = lowerCleaned.match(/what (?:type|kind) of (\w+)/i);
-    if (whatTypeMatch) {
-      const noun = whatTypeMatch[1];
-      return noun.charAt(0).toUpperCase() + noun.slice(1) + ' Type';
-    }
-
-    // 4-3. "How many days/times per week" 패턴 -> "Weekly Frequency"
-    if (/how many (?:days|times).*(?:per |a )?week/i.test(lowerCleaned)) {
-      return 'Weekly Frequency';
-    }
-
-    // 4-4. "How many cigarettes per day" 패턴 -> "Daily Cigarettes"
-    if (/how many cigarettes.*(?:per |a )?day/i.test(lowerCleaned)) {
-      return 'Daily Cigarettes';
-    }
-
-    // 4-5. "How many X per day/week" 패턴
-    const howManyPerMatch = lowerCleaned.match(/how many (\w+).*per (day|week)/i);
-    if (howManyPerMatch) {
-      const noun = howManyPerMatch[1];
-      const period = howManyPerMatch[2];
-      const periodLabel = period === 'day' ? 'Daily' : 'Weekly';
-      return periodLabel + ' ' + noun.charAt(0).toUpperCase() + noun.slice(1);
-    }
-
-    // 4-6. "How often" 패턴 -> "Frequency"
-    if (/how often/i.test(lowerCleaned)) {
-      // 동사 추출 시도
-      const verbMatch = lowerCleaned.match(/how often.*?(?:do you |have you )(\w+)/i);
-      if (verbMatch && !['do', 'you', 'use', 'choose'].includes(verbMatch[1])) {
-        return verbMatch[1].charAt(0).toUpperCase() + verbMatch[1].slice(1) + ' Frequency';
-      }
-      return 'Frequency';
-    }
-
-    // 4-7. "How many X" 일반 패턴
-    const howManyMatch = lowerCleaned.match(/how many (\w+)/i);
-    if (howManyMatch) {
-      const noun = howManyMatch[1];
-      return noun.charAt(0).toUpperCase() + noun.slice(1);
-    }
-
-    // 4-8. "What is your X" / "tell me your X" 패턴
-    const yourMatch = lowerCleaned.match(/(?:what is |what's |tell me |please tell me )?your (\w+)/i);
-    if (yourMatch) {
-      const noun = yourMatch[1];
-      return noun.charAt(0).toUpperCase() + noun.slice(1);
-    }
-
-    // 5. 단순 영어 키워드 매칭 (위 패턴에서 못 찾은 경우)
-    const englishKeywords = [
-      'gender', 'sex', 'age', 'education', 'occupation', 'job', 'income',
-      'region', 'location', 'marital', 'marriage', 'children', 'religion',
-      'smoking', 'alcohol', 'exercise', 'tobacco', 'cigarette',
-    ];
-
-    for (const keyword of englishKeywords) {
-      if (lowerCleaned.includes(keyword)) {
-        return keyword.charAt(0).toUpperCase() + keyword.slice(1);
-      }
-    }
-
-    // 6. 폴백: 물음표 전까지, 핵심 단어 추출
-    const beforeQuestion = cleaned.split('?')[0].trim();
-    // 마지막 명사 추출 시도 (영어)
-    const words = beforeQuestion.split(/\s+/).filter(w => w.length > 2);
-    if (words.length > 0) {
-      // 마지막 의미있는 단어 선택 (전치사, 대명사 제외)
-      const skipWords = ['the', 'a', 'an', 'your', 'you', 'do', 'does', 'is', 'are', 'have', 'has', 'been', 'to', 'of', 'in', 'on', 'at', 'for', 'with'];
-      for (let i = words.length - 1; i >= 0; i--) {
-        const word = words[i].toLowerCase().replace(/[^a-z]/g, '');
-        if (!skipWords.includes(word) && word.length > 2) {
-          return word.charAt(0).toUpperCase() + word.slice(1);
-        }
-      }
-    }
-
-    // 7. 최종 폴백
-    if (beforeQuestion.length > 20) {
-      return words.slice(0, 3).join(' ');
-    }
-    return beforeQuestion;
-  };
-
   // 응답자 특성용 사용 가능한 변수 목록
   const availableDemographicsVars = useMemo(() => {
     if (!sampledDataset) return [];
@@ -251,7 +132,6 @@ export function AnalysisPanel() {
       })
       .map((v) => ({
         name: v.name,
-        shortName: getShortName(v.name),
       }));
   }, [sampledDataset]);
 
@@ -603,7 +483,6 @@ export function AnalysisPanel() {
 
               return {
                 name: v.name,
-                shortName: getShortName(v.name),
                 categories,
               };
             }),
@@ -649,7 +528,15 @@ export function AnalysisPanel() {
           const analysisVars = selectedVars.filter(
             (v) => v.measurementLevel === 'interval' || v.measurementLevel === 'ratio'
           );
-          const matrix = calculateCorrelationMatrix(analysisVars);
+          // 역코딩 적용을 위해 척도 범위 전달
+          const scaleRanges: { [key: string]: { min: number; max: number } } = {};
+          analysisVars.forEach(v => {
+            const customRange = likertSettings.variableScaleRanges[v.name];
+            if (customRange) {
+              scaleRanges[v.name] = customRange;
+            }
+          });
+          const matrix = calculateCorrelationMatrix(analysisVars, scaleRanges);
           setAnalysisResult({
             type: 'correlation',
             data: matrix,
@@ -658,7 +545,7 @@ export function AnalysisPanel() {
         }
 
         case 'ttest': {
-          // 집단변수: 명목 척도이고 숫자 변환 없는 것
+          // 집단변수: 명명 척도이고 숫자 변환 없는 것
           const catVar = selectedVars.find((v) => v.type === 'categorical' && !v.numericValues)!;
           // 검정변수: 등간/비율 척도 (연속형 또는 문자열 리커트)
           const testVar = selectedVars.find(
@@ -697,7 +584,7 @@ export function AnalysisPanel() {
         }
 
         case 'anova': {
-          // 집단변수: 명목 척도이고 숫자 변환 없는 것
+          // 집단변수: 명명 척도이고 숫자 변환 없는 것
           const catVar = selectedVars.find((v) => v.type === 'categorical' && !v.numericValues)!;
           // 검정변수: 등간/비율 척도 (연속형 또는 문자열 리커트)
           const testVar = selectedVars.find(
@@ -829,8 +716,8 @@ export function AnalysisPanel() {
     prevSelectedCountRef.current = currentVars.length;
     prevSelectedVarsRef.current = [...currentVars];
 
-    // dataOverview와 demographics가 아닌 경우 변수 변경에 따른 처리
-    if (currentAnalysis !== 'demographics' && currentAnalysis !== 'dataOverview') {
+    // dataOverview, demographics, crosstab이 아닌 경우 변수 변경에 따른 처리
+    if (currentAnalysis !== 'demographics' && currentAnalysis !== 'dataOverview' && currentAnalysis !== 'crosstab') {
       if (currentVars.length === 0) {
         // 선택된 변수가 없으면 결과 초기화
         setAnalysisResult(null);
@@ -838,8 +725,8 @@ export function AnalysisPanel() {
         // 변수가 추가되거나 제거되면 다시 분석 실행
         runAnalysis();
       }
-    } else if (canRunAnalysis) {
-      // dataOverview나 demographics인 경우에도 분석 가능하면 실행
+    } else if (canRunAnalysis && currentAnalysis !== 'crosstab') {
+      // dataOverview나 demographics인 경우에도 분석 가능하면 실행 (crosstab은 제외)
       runAnalysis();
     }
   }, [selectedVariables, currentAnalysis, canRunAnalysis, runAnalysis, setAnalysisResult]);
@@ -912,7 +799,7 @@ export function AnalysisPanel() {
   }
 
   return (
-    <div ref={resultsContainerRef} className="flex-1 overflow-y-auto bg-gray-50 p-6 relative">
+    <div ref={resultsContainerRef} className="flex-1 overflow-y-auto bg-gray-50 p-8 relative">
       {/* 상단으로 스크롤 플로팅 버튼 */}
       {showScrollTop && (
         <button
@@ -924,10 +811,10 @@ export function AnalysisPanel() {
         </button>
       )}
 
-      {/* 가이드 & 실행 버튼 - 데이터 탐색/응답자 특성에서는 숨김 */}
-      {currentAnalysis !== 'dataOverview' && currentAnalysis !== 'demographics' && (
+      {/* 가이드 & 실행 버튼 - 데이터 탐색/빈도분석/교차분석에서는 숨김 */}
+      {currentAnalysis !== 'dataOverview' && currentAnalysis !== 'demographics' && currentAnalysis !== 'crosstab' && (
         <div className="mb-6 flex items-center justify-between">
-          <p className="text-gray-600">{getAnalysisGuide()}</p>
+          <p className="text-gray-500">{getAnalysisGuide()}</p>
           {analysisResult && (
             <button
               onClick={runAnalysis}
@@ -1025,7 +912,7 @@ export function AnalysisPanel() {
           )}
 
           {analysisResult.type === 'ttest' && (() => {
-            // 집단변수: 명목 척도이고 숫자 변환 없는 것
+            // 집단변수: 명명 척도이고 숫자 변환 없는 것
             const catVar = selectedVars.find((v) => v.type === 'categorical' && !v.numericValues);
             // 검정변수: 등간/비율 척도 (연속형 또는 문자열 리커트)
             const testVar = selectedVars.find(
@@ -1057,7 +944,7 @@ export function AnalysisPanel() {
           })()}
 
           {analysisResult.type === 'anova' && (() => {
-            // 집단변수: 명목 척도이고 숫자 변환 없는 것
+            // 집단변수: 명명 척도이고 숫자 변환 없는 것
             const catVar = selectedVars.find((v) => v.type === 'categorical' && !v.numericValues);
             // 검정변수: 등간/비율 척도 (연속형 또는 문자열 리커트)
             const testVar = selectedVars.find(
@@ -1131,8 +1018,10 @@ export function AnalysisPanel() {
           )}
         </div>
       ) : (
-        // 결과가 없을 때 - t-test/ANOVA/카이제곱은 자동 탐색 결과 표시
-        currentAnalysis === 'ttest' ? (
+        // 결과가 없을 때 - t-test/ANOVA/카이제곱은 자동 탐색 결과 표시, crosstab은 직접 렌더링
+        currentAnalysis === 'crosstab' ? (
+          <CrosstabResult isPreviewMode={isPreviewMode} />
+        ) : currentAnalysis === 'ttest' ? (
           <GroupComparisonOverview />
         ) : currentAnalysis === 'anova' ? (
           <MultiGroupComparisonOverview />
@@ -1140,7 +1029,7 @@ export function AnalysisPanel() {
           <ChiSquareOverview />
         ) : (
           <div className="flex flex-col items-center justify-center py-20 text-gray-400">
-            <AlertCircle className="w-12 h-12 mb-4" />
+            <AlertCircle className="w-16 h-16 mb-4" />
             <p>분석 결과가 여기에 표시됩니다.</p>
             <p className="text-sm mt-1">변수를 선택하고 분석을 실행해주세요.</p>
           </div>

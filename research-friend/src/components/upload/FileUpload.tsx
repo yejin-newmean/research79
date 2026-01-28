@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
-import { Upload, FileSpreadsheet, AlertCircle } from 'lucide-react';
+import { Upload, FileSpreadsheet, AlertCircle, PlayCircle } from 'lucide-react';
 import { parseFile } from '../../utils/dataParser';
+import { loadSampleData } from '../../utils/sampleData';
 import { useStore } from '../../store/useStore';
 
 export function FileUpload() {
@@ -59,6 +60,19 @@ export function FileUpload() {
     [handleFile]
   );
 
+  const handleLoadSample = useCallback(async () => {
+    setError(null);
+    setIsLoading(true);
+    try {
+      const dataset = await loadSampleData();
+      setDataset(dataset);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '샘플 데이터를 불러오는 중 오류가 발생했습니다.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [setDataset]);
+
   return (
     <div className="w-full max-w-2xl mx-auto">
       <div
@@ -66,7 +80,7 @@ export function FileUpload() {
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         className={`
-          relative border-2 border-dashed rounded-xl p-12
+          relative border-2 border-dashed rounded-2xl p-14
           transition-all duration-200 cursor-pointer
           ${isDragOver
             ? 'border-blue-500 bg-blue-50'
@@ -91,23 +105,32 @@ export function FileUpload() {
             </>
           ) : (
             <>
-              <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-4">
+              <div className="w-20 h-20 bg-blue-50 rounded-full flex items-center justify-center mb-4">
                 {isDragOver ? (
-                  <FileSpreadsheet className="w-8 h-8 text-blue-600" />
+                  <FileSpreadsheet className="w-10 h-10 text-blue-600" />
                 ) : (
-                  <Upload className="w-8 h-8 text-blue-600" />
+                  <Upload className="w-10 h-10 text-blue-600" />
                 )}
               </div>
-              <p className="text-lg font-medium text-gray-800 mb-2">
+              <p className="text-lg font-semibold text-gray-900 mb-2">
                 파일을 여기에 드래그하거나 클릭해서 업로드하세요
               </p>
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-gray-400">
                 지원 형식: CSV, Excel (.xlsx, .xls)
               </p>
             </>
           )}
         </div>
       </div>
+
+      <button
+        onClick={handleLoadSample}
+        disabled={isLoading}
+        className="mt-3 w-full flex items-center justify-center gap-2 py-3 text-sm text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-lg transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
+      >
+        <PlayCircle className="w-4 h-4" />
+        파일 없이 샘플 데이터로 체험하기
+      </button>
 
       {error && (
         <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg flex items-start gap-3">

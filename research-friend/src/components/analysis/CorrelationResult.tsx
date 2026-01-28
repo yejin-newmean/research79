@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
 import type { CorrelationMatrix, Variable } from '../../types';
 import { Heatmap, ScatterPlot } from '../charts';
 import { interpretCorrelationResult, generateCorrelationSentence } from '../../utils/interpretation';
@@ -54,6 +54,12 @@ export function CorrelationResult({
   // 표시할 쌍 (기본: 유의한 것만, showAll: 전체)
   const displayPairs = showAll ? allPairs : significantPairs;
 
+  // 역코딩된 변수 목록
+  const reversedCodedVars = useMemo(
+    () => variables.filter((v) => v.isReverseCoded),
+    [variables]
+  );
+
   // 쌍 확장/축소 토글
   const togglePair = (pairKey: string) => {
     setExpandedPairs((prev) => {
@@ -99,6 +105,25 @@ export function CorrelationResult({
           <p className="text-sm text-gray-600 mb-4">
             두 변수가 함께 움직이는 경향을 보여줘요. 빨간색은 양의 상관(함께 증가), 파란색은 음의 상관(한쪽이 증가하면 다른 쪽은 감소)을 의미해요.
           </p>
+
+          {/* 역코딩 적용 안내 */}
+          {reversedCodedVars.length > 0 && (
+            <div className="mb-4 p-3 bg-purple-50 rounded-lg border border-purple-100 flex items-start gap-2">
+              <RotateCcw className="w-4 h-4 text-purple-600 flex-shrink-0 mt-0.5" />
+              <div className="text-sm">
+                <span className="text-purple-800 font-medium">
+                  역코딩 적용됨:
+                </span>
+                <span className="text-purple-700 ml-1">
+                  {reversedCodedVars.map((v) => v.name).join(', ')}
+                </span>
+                <p className="text-purple-600 text-xs mt-1">
+                  위 문항들은 부정 문항으로 설정되어 점수가 변환된 후 상관계수가 계산되었습니다.
+                </p>
+              </div>
+            </div>
+          )}
+
           <Heatmap data={matrix} />
         </div>
 

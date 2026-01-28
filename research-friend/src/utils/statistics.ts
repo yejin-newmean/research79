@@ -1,4 +1,8 @@
 import jStat from 'jstat';
+
+// jStat 확장 타입 (분포 함수 접근용)
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const jStatExt = jStat as any;
 import type {
   DescriptiveStats,
   CategoryFrequency,
@@ -17,6 +21,48 @@ import type {
 function cleanNumbers(arr: (number | string | null)[]): number[] {
   return arr
     .filter((v): v is number => typeof v === 'number' && !isNaN(v));
+}
+
+// 역코딩 값 계산 (reversed = min + max - original)
+export function getReverseCodedValues(
+  values: (number | null)[],
+  scaleMin?: number,
+  scaleMax?: number
+): (number | null)[] {
+  // 유효한 숫자 값만 필터링
+  const numericValues = values.filter((v): v is number => typeof v === 'number' && !isNaN(v));
+
+  if (numericValues.length === 0) return values;
+
+  // min/max가 제공되지 않으면 데이터에서 계산
+  const min = scaleMin ?? Math.min(...numericValues);
+  const max = scaleMax ?? Math.max(...numericValues);
+
+  return values.map(v => {
+    if (v === null || typeof v !== 'number' || isNaN(v)) return null;
+    return min + max - v;
+  });
+}
+
+// 변수에서 분석용 숫자 값 가져오기 (역코딩 적용)
+export function getAnalysisValues(
+  variable: Variable,
+  scaleRange?: { min: number; max: number } | null
+): (number | null)[] {
+  // numericValues가 있으면 사용, 없으면 values에서 숫자만 추출
+  const baseValues = variable.numericValues ??
+    variable.values.map(v => typeof v === 'number' ? v : null);
+
+  // 역코딩 문항이면 값 변환
+  if (variable.isReverseCoded) {
+    return getReverseCodedValues(
+      baseValues as (number | null)[],
+      scaleRange?.min,
+      scaleRange?.max
+    );
+  }
+
+  return baseValues as (number | null)[];
 }
 
 // 표준정규분포 CDF (오차함수 기반 근사)
@@ -353,15 +399,18 @@ export function correlationPValue(r: number, n: number): number {
 
 // 상관 행렬 계산
 export function calculateCorrelationMatrix(
-  variables: Variable[]
+  variables: Variable[],
+  scaleRanges?: { [variableName: string]: { min: number; max: number } }
 ): CorrelationMatrix {
   const n = variables.length;
   const matrix: number[][] = [];
   const pValues: number[][] = [];
   const variableNames = variables.map((v) => v.name);
 
-  // 각 변수의 숫자 값 배열 (numericValues 우선)
-  const numericArrays = variables.map(v => v.numericValues ?? v.values);
+  // 각 변수의 숫자 값 배열 (역코딩 적용)
+  const numericArrays = variables.map(v =>
+    getAnalysisValues(v, scaleRanges?.[v.name])
+  );
 
   // 쌍별로 결측치 처리하여 상관계수 계산
   for (let i = 0; i < n; i++) {
@@ -776,7 +825,7 @@ function kruskalWallisTest(
 
   // 카이제곱 분포로 p-value 계산
   const df = k - 1;
-  const pValue = 1 - jStat.chisquare.cdf(hStatistic, df);
+  const pValue = 1 - jStatExt.chisquare.cdf(hStatistic, df);
 
   // 에타제곱 추정 (순위 기반)
   const etaSquared = (hStatistic - k + 1) / (totalN - k);
@@ -791,7 +840,7 @@ function kruskalWallisTest(
       // Z 통계량 계산
       const se = Math.sqrt((totalN * (totalN + 1) / 12) * (1 / g1.n + 1 / g2.n));
       const zStat = Math.abs((g1.medianRank || 0) - (g2.medianRank || 0)) / se;
-      const pairPValue = 2 * (1 - jStat.normal.cdf(zStat, 0, 1));
+      const pairPValue = 2 * (1 - jStatExt.normal.cdf(zStat, 0, 1));
 
       postHoc.push({
         group1: g1.name,

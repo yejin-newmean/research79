@@ -20,26 +20,11 @@ export function PivotTableSelector() {
       if (v.isMetadata || v.type === 'text') return false;
       return v.type === 'categorical' || v.questionType === 'multiple-choice' || v.questionType === 'dichotomous';
     }).map((v) => {
-      // 짧은 이름 생성
-      const withoutNumber = v.name.replace(/^\d+[\.\)\s]+/, '').trim();
-      const koreanKeywords = ['성별', '나이', '연령', '학년', '학력', '직업', '전공', '지역', '흡연', '음주'];
-      let shortName = withoutNumber;
-      for (const kw of koreanKeywords) {
-        if (withoutNumber.includes(kw)) {
-          shortName = kw;
-          break;
-        }
-      }
-      if (shortName === withoutNumber && shortName.length > 15) {
-        shortName = shortName.slice(0, 15) + '...';
-      }
-
       // 고유값 개수 계산
       const uniqueValues = new Set(v.values.filter((val) => val !== null && val !== '' && val !== undefined));
 
       return {
         name: v.name,
-        shortName,
         uniqueCount: uniqueValues.size,
       };
     });
@@ -67,7 +52,7 @@ export function PivotTableSelector() {
           <option value="">선택하세요...</option>
           {categoricalVars.map((v) => (
             <option key={v.name} value={v.name} disabled={v.name === pivotColVar}>
-              {v.shortName} ({v.uniqueCount}개)
+              {v.name} ({v.uniqueCount}개)
             </option>
           ))}
         </select>
@@ -87,7 +72,7 @@ export function PivotTableSelector() {
           <option value="">선택 안함</option>
           {categoricalVars.map((v) => (
             <option key={v.name} value={v.name} disabled={v.name === pivotRowVar}>
-              {v.shortName} ({v.uniqueCount}개)
+              {v.name} ({v.uniqueCount}개)
             </option>
           ))}
         </select>
@@ -140,15 +125,15 @@ export function PivotTableSelector() {
         <div className="p-3 bg-blue-50 rounded-lg border border-blue-200">
           <div className="text-xs text-blue-700 space-y-1">
             {pivotRowVar && (
-              <div className="flex items-center gap-1">
-                <Rows3 className="w-3 h-3" />
-                <span>행: {categoricalVars.find((v) => v.name === pivotRowVar)?.shortName}</span>
+              <div className="flex items-start gap-1">
+                <Rows3 className="w-3 h-3 flex-shrink-0 mt-0.5" />
+                <span className="break-words">행: {pivotRowVar}</span>
               </div>
             )}
             {pivotColVar && (
-              <div className="flex items-center gap-1">
-                <Columns3 className="w-3 h-3" />
-                <span>열: {categoricalVars.find((v) => v.name === pivotColVar)?.shortName}</span>
+              <div className="flex items-start gap-1">
+                <Columns3 className="w-3 h-3 flex-shrink-0 mt-0.5" />
+                <span className="break-words">열: {pivotColVar}</span>
               </div>
             )}
           </div>

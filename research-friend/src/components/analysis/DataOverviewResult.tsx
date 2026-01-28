@@ -8,6 +8,7 @@ import { useStore } from '../../store/useStore';
 import type { DataOverviewResult as DataOverviewResultType, AnalysisType, MeasurementLevel } from '../../types';
 import { QUESTION_TYPE_LABELS } from '../../types';
 import { DataCleaningSection } from './DataCleaningSection';
+import { ReverseCodeGuide } from './ReverseCodeGuide';
 import { LikertLabelEditor } from '../common/LikertLabelEditor';
 import { detectCarelessResponses } from '../../utils/statistics';
 
@@ -17,9 +18,9 @@ interface DataOverviewResultProps {
 
 // 측정 수준 라벨 (사용자 친화적)
 const SCALE_LABELS: Record<MeasurementLevel, { name: string; description: string }> = {
-  nominal: { name: '명목', description: '순서 없는 범주 (성별, 지역)' },
+  nominal: { name: '명명', description: '범주 분류 목적으로 숫자를 부여 (성별, 지역)' },
   ordinal: { name: '서열', description: '순서 있는 범주 (학년, 만족도)' },
-  interval: { name: '등간', description: '간격이 동일한 척도 (리커트)' },
+  interval: { name: '등간', description: '단위 크기가 동일하나, 다른 척도와 직접 비교 불가' },
   ratio: { name: '비율', description: '절대 0점 존재 (나이, 점수)' },
   text: { name: '텍스트', description: '주관식 응답' },
 };
@@ -439,10 +440,10 @@ export function DataOverviewResult({ result }: DataOverviewResultProps) {
                         {/* 역코딩 문항 표시 */}
                         {v.isReverseCoded && (
                           <span
-                            className="flex-shrink-0 text-[10px] px-1 py-0.5 rounded bg-orange-100 text-orange-700 border border-orange-200 font-medium"
-                            title="역코딩이 필요한 부정 문항입니다. 총점 계산 시 주의하세요."
+                            className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-purple-100 text-purple-700 border border-purple-200 font-medium"
+                            title="역코딩 문항으로 설정됨. 상관분석 시 점수가 자동 변환됩니다."
                           >
-                            R
+                            역코딩
                           </span>
                         )}
                       </div>
@@ -467,7 +468,7 @@ export function DataOverviewResult({ result }: DataOverviewResultProps) {
                           onBlur={() => setEditingMeasurementVar(null)}
                           autoFocus
                         >
-                          <option value="nominal">명목</option>
+                          <option value="nominal">명명</option>
                           <option value="ordinal">서열</option>
                           <option value="interval">등간</option>
                           <option value="ratio">비율</option>
@@ -611,6 +612,9 @@ export function DataOverviewResult({ result }: DataOverviewResultProps) {
 
       {/* 데이터 클리닝 섹션 */}
       <DataCleaningSection variables={variables} totalRows={result.totalRows} />
+
+      {/* 역코딩 가이드 */}
+      <ReverseCodeGuide />
 
       {/* 분석 추천 */}
       <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl p-6 border border-indigo-200">
@@ -844,7 +848,7 @@ export function DataOverviewResult({ result }: DataOverviewResultProps) {
                 <h4 className="font-medium text-blue-900 mb-2">🔍 왜 척도가 중요한가요?</h4>
                 <p className="text-sm text-blue-800">
                   척도 수준에 따라 <strong>사용할 수 있는 통계 기법이 달라져요</strong>.
-                  예를 들어 명목척도는 평균을 구할 수 없고, 등간/비율척도만 회귀분석이 가능해요.
+                  예를 들어 명명척도는 평균을 구할 수 없고, 등간/비율척도만 회귀분석이 가능해요.
                 </p>
               </div>
 
@@ -853,10 +857,10 @@ export function DataOverviewResult({ result }: DataOverviewResultProps) {
                 <div className="space-y-2">
                   <div className="p-3 bg-gray-50 rounded-lg border">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-xs px-2 py-0.5 rounded bg-gray-200 text-gray-700 font-medium">명목</span>
+                      <span className="text-xs px-2 py-0.5 rounded bg-gray-200 text-gray-700 font-medium">명명</span>
                       <span className="text-sm font-medium text-gray-900">Nominal Scale</span>
                     </div>
-                    <p className="text-sm text-gray-600">단순 분류. 숫자는 이름일 뿐 (예: 성별 - 남=1, 여=2)</p>
+                    <p className="text-sm text-gray-600">관찰 대상을 범주로 분류하기 위한 목적으로 숫자를 부여 (예: 성별 - 남=1, 여=2)</p>
                     <p className="text-xs text-gray-500 mt-1">가능한 분석: 빈도, 최빈값, 카이제곱</p>
                   </div>
                   <div className="p-3 bg-gray-50 rounded-lg border">
@@ -872,7 +876,10 @@ export function DataOverviewResult({ result }: DataOverviewResultProps) {
                       <span className="text-xs px-2 py-0.5 rounded bg-gray-200 text-gray-700 font-medium">등간</span>
                       <span className="text-sm font-medium text-gray-900">Interval Scale</span>
                     </div>
-                    <p className="text-sm text-gray-600">간격이 동일하지만 절대 영점이 없음 (예: 리커트 척도, 온도)</p>
+                    <p className="text-sm text-gray-600">문항 간 단위 크기가 동일하지만, 절대 영점(0이 '없음')의 개념이 희박하여 서로 다른 등간 척도로 측정된 값끼리 그대로 비교할 수 없음</p>
+                    <p className="text-xs text-gray-500 mt-1 leading-relaxed">
+                      예: "향후 3년 간 한국 경제 전망은?" — ①매우 어둡다 ②어둡다 ③잘 모르겠다 ④밝다 ⑤매우 밝다
+                    </p>
                     <p className="text-xs text-gray-500 mt-1">가능한 분석: 평균, 표준편차, t-test, ANOVA</p>
                   </div>
                   <div className="p-3 bg-gray-50 rounded-lg border">
@@ -880,7 +887,7 @@ export function DataOverviewResult({ result }: DataOverviewResultProps) {
                       <span className="text-xs px-2 py-0.5 rounded bg-gray-200 text-gray-700 font-medium">비율</span>
                       <span className="text-sm font-medium text-gray-900">Ratio Scale</span>
                     </div>
-                    <p className="text-sm text-gray-600">절대 영점 존재, 비율 계산 가능 (예: 나이, 소득, 점수)</p>
+                    <p className="text-sm text-gray-600">절대 영점 존재 — 0이 진짜 '없음'을 의미하여 비율 계산 가능 (예: 나이, 소득, 점수)</p>
                     <p className="text-xs text-gray-500 mt-1">가능한 분석: 모든 통계 기법 사용 가능</p>
                   </div>
                 </div>
@@ -888,7 +895,8 @@ export function DataOverviewResult({ result }: DataOverviewResultProps) {
 
               <div className="p-4 bg-gray-100 rounded-lg text-xs text-gray-600">
                 <strong>📚 참고문헌</strong><br />
-                Stevens, S. S. (1946). On the theory of scales of measurement. <em>Science, 103</em>(2684), 677-680.
+                Stevens, S. S. (1946). On the theory of scales of measurement. <em>Science, 103</em>(2684), 677-680.<br />
+                이은영 (2019). <em>의류학연구방법론</em>. 교문사.
               </div>
             </div>
             <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 rounded-b-xl">

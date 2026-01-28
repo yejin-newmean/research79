@@ -8,6 +8,7 @@ import { GroupComparisonSelector } from './GroupComparisonSelector';
 import { MultiGroupComparisonSelector } from './MultiGroupComparisonSelector';
 import { ChiSquareSelector } from './ChiSquareSelector';
 import { PivotTableSelector } from './PivotTableSelector';
+import { SegmentSelector } from './SegmentSelector';
 
 // 사이드바 크기 상수
 const MIN_WIDTH = 280;
@@ -122,22 +123,22 @@ export function Sidebar() {
         // 기술통계: 모두 가능 (주관식 텍스트 포함)
         return true;
       case 'correlation':
-        // 상관분석: 등간/비율만 (명목/서열은 Spearman 필요)
+        // 상관분석: 등간/비율만 (명명/서열은 Spearman 필요)
         return allowed.correlation;
       case 'regression':
         // 회귀분석: 등간/비율만
         return allowed.regression;
       case 'ttest':
-        // t-test: 집단변수(명목) + 검정변수(등간/비율)
-        // 명목도 집단변수로 사용 가능하도록
+        // t-test: 집단변수(명명) + 검정변수(등간/비율)
+        // 명명도 집단변수로 사용 가능하도록
         return variable.type === 'categorical' ||
           (variable.measurementLevel === 'interval' || variable.measurementLevel === 'ratio');
       case 'anova':
-        // ANOVA: 집단변수(명목) + 검정변수(등간/비율)
+        // ANOVA: 집단변수(명명) + 검정변수(등간/비율)
         return variable.type === 'categorical' ||
           (variable.measurementLevel === 'interval' || variable.measurementLevel === 'ratio');
       case 'chisquare':
-        // 카이제곱: 범주형 변수 2개 (명목 척도)
+        // 카이제곱: 범주형 변수 2개 (명명 척도)
         return variable.type === 'categorical' && variable.measurementLevel === 'nominal';
       default:
         return true;
@@ -155,7 +156,7 @@ export function Sidebar() {
       if (selectedVariables.length < 2) {
         return '등간/비율 척도 변수 2개 이상을 선택해주세요.';
       }
-      // 선택된 변수 중 명목/서열 척도가 있는지 확인
+      // 선택된 변수 중 명명/서열 척도가 있는지 확인
       const invalidVars = selectedVariables.filter((name) => {
         const v = sampledDataset.variables.find((v) => v.name === name);
         return v && (v.measurementLevel === 'nominal' || v.measurementLevel === 'ordinal');
@@ -176,10 +177,10 @@ export function Sidebar() {
       });
 
       if (selectedCategorical.length === 0 && selectedInterval.length === 0) {
-        return '집단변수(명목 척도) 1개와 검정변수(등간/비율 척도) 1개를 선택해주세요.';
+        return '집단변수(명명 척도) 1개와 검정변수(등간/비율 척도) 1개를 선택해주세요.';
       }
       if (selectedCategorical.length === 0) {
-        return '그룹을 나눌 집단변수(명목 척도)를 선택해주세요.';
+        return '그룹을 나눌 집단변수(명명 척도)를 선택해주세요.';
       }
       if (selectedInterval.length === 0) {
         return '비교할 검정변수(등간/비율 척도)를 선택해주세요.';
@@ -210,7 +211,7 @@ export function Sidebar() {
       });
 
       if (selectedCategorical.length === 0 && selectedInterval.length === 0) {
-        return '집단변수(명목 척도) 1개와 검정변수(등간/비율 척도) 1개를 선택해주세요.';
+        return '집단변수(명명 척도) 1개와 검정변수(등간/비율 척도) 1개를 선택해주세요.';
       }
 
       if (selectedCategorical.length > 0) {
@@ -263,9 +264,11 @@ export function Sidebar() {
         />
 
         {/* 변수 목록 또는 단계별 가이드 */}
-        <div className="p-4 flex-1 overflow-y-auto">
+        <div className="p-5 flex-1 overflow-y-auto">
           {/* 분석 유형별 UI 표시 */}
           {currentAnalysis === 'demographics' ? (
+            <SegmentSelector />
+          ) : currentAnalysis === 'crosstab' ? (
             <PivotTableSelector />
           ) : currentAnalysis === 'ttest' ? (
             <GroupComparisonSelector variables={filteredVariables} />
@@ -276,7 +279,7 @@ export function Sidebar() {
           ) : (
             <>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-gray-600">변수 목록</h3>
+                <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">변수 목록</h3>
                 <div className="flex gap-1">
                   <button
                     onClick={() => {
@@ -304,7 +307,7 @@ export function Sidebar() {
                     setLikertScaleSize(5);
                     setLikertSettingsOpen(true);
                   }}
-                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 text-xs text-gray-600 bg-gray-100 hover:bg-gray-200 rounded transition-colors"
+                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-2 text-xs text-gray-600 bg-gray-100 hover:bg-gray-200 rounded transition-colors"
                   title="5점 리커트 척도 기본 라벨 설정"
                 >
                   <Settings className="w-3.5 h-3.5" />
@@ -315,7 +318,7 @@ export function Sidebar() {
                     setLikertScaleSize(7);
                     setLikertSettingsOpen(true);
                   }}
-                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 text-xs text-gray-600 bg-gray-100 hover:bg-gray-200 rounded transition-colors"
+                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-2 text-xs text-gray-600 bg-gray-100 hover:bg-gray-200 rounded transition-colors"
                   title="7점 리커트 척도 기본 라벨 설정"
                 >
                   <Settings className="w-3.5 h-3.5" />
@@ -333,7 +336,7 @@ export function Sidebar() {
                       onClick={() => isUsable && toggleVariable(variable.name)}
                       disabled={!isUsable}
                       className={`
-                        w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-sm
+                        w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-left text-sm
                         transition-colors
                         ${variable.isMetadata
                           ? 'opacity-50 cursor-not-allowed bg-gray-100'
@@ -365,7 +368,7 @@ export function Sidebar() {
                       )}
                       {/* 메타데이터 표시 */}
                       {variable.isMetadata && (
-                        <span className="text-xs px-1.5 py-0.5 rounded bg-gray-200 text-gray-500 flex-shrink-0">
+                        <span className="text-xs px-2 py-0.5 rounded-md bg-gray-200 text-gray-500 flex-shrink-0">
                           제외
                         </span>
                       )}
@@ -393,7 +396,7 @@ export function Sidebar() {
               </div>
 
               {guide && (
-                <div className="mt-3 p-3 bg-amber-50 rounded-lg border border-amber-200">
+                <div className="mt-3 p-4 bg-amber-50 rounded-xl border border-amber-200">
                   <div className="flex gap-2">
                     <Info className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
                     <p className="text-xs text-amber-800">{guide}</p>

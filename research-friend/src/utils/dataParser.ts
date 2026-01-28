@@ -795,16 +795,16 @@ function detectMeasurementLevel(
       return 'text';
 
     case 'dichotomous':
-      // 이분형은 명목척도 (성별 등) 또는 서열척도 (예/아니오)
+      // 이분형은 명명척도 (성별 등) 또는 서열척도 (예/아니오)
       return 'nominal';
 
     case 'multiple-choice':
-      // 객관식은 기본적으로 명목척도
+      // 객관식은 기본적으로 명명척도
       // 단, 순서가 있는 선택지인지 확인 (예: 학력, 연령대)
       return 'nominal';
 
     case 'checkbox':
-      // 복수선택은 명목척도
+      // 복수선택은 명명척도
       return 'nominal';
 
     case 'likert': {
